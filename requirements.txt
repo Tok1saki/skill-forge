@@ -1,0 +1,2 @@
+# skill-forge 只使用 Python 3.10+ 标准库，所以没有第三方 Python 依赖。
+# 如未来新增依赖，请用 `包名==版本` 固定版本，并更新 docs/PLATFORMS.md。

@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Optional Bash wrapper; the cross-platform implementation is scripts/validate_skill.py.
 usage() {
   cat <<'EOF'
-用法: bash scripts/validate.sh [--root DIR] [--standard-repo] [--explicit-only]
+用法: bash scripts/validate.sh [--root DIR] [--standard-repo|--explicit|--portable] [--explicit-only]
 
 检查 skill 包或标准 skill 仓库的结构与关键规则。
 
 选项:
   --root DIR          要校验的目录（默认: 本脚本所在仓库根目录）
-  --standard-repo     同时要求 CHANGELOG、贡献指南、CI、安装与校验脚本
+  --standard-repo     同时要求标准仓库元数据、CI、安装与校验脚本
+  --portable          标准仓库 + Linux/Windows 跨平台约束（隐含 --standard-repo）
   --explicit-only     强制要求 disable-model-invocation: true
   -h, --help          显示帮助
+
+Windows 请直接运行: python scripts/validate_skill.py --root . --standard-repo --portable
 EOF
 }
 
@@ -34,7 +38,7 @@ while [ "$#" -gt 0 ]; do
       ROOT="${1#*=}"
       shift
       ;;
-    --standard-repo|--explicit-only)
+    --standard-repo|--portable|--explicit-only)
       EXTRA+=("$1")
       shift
       ;;
@@ -54,5 +58,8 @@ if [ ! -f "$SCRIPT_DIR/validate_skill.py" ]; then
   echo "错误: 缺少 $SCRIPT_DIR/validate_skill.py" >&2
   exit 1
 fi
-
-exec python3 "$SCRIPT_DIR/validate_skill.py" --root "$ROOT" "${EXTRA[@]}"
+PYTHON_BIN="${PYTHON_BIN:-}"
+if [ -z "$PYTHON_BIN" ]; then
+  if command -v python3 >/dev/null 2>&1; then PYTHON_BIN=python3; else PYTHON_BIN=python; fi
+fi
+exec "$PYTHON_BIN" "$SCRIPT_DIR/validate_skill.py" --root "$ROOT" "${EXTRA[@]}"

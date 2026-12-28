@@ -4,23 +4,38 @@
 
 - 触发策略：{{TRIGGER_POLICY_ZH}}
 - 调用入口：`{{INVOCATION}}`（在支持的用户入口中；自动触发型 skill 也可由模型按描述调用）
+- 支持平台：Linux 与 Windows（Python 3.10+）；详细依赖见 [`docs/PLATFORMS.md`](docs/PLATFORMS.md)
 
 ## 安装
 
-要求：Bash 与 Python 3（校验脚本只依赖标准库）。默认安装到 DSH 用户技能目录 `~/.dsh/skills/{{NAME}}/`。
+先克隆或下载本仓库，并进入仓库根目录。安装器只使用 Python 标准库，Linux 与 Windows 命令相同（Windows 使用 `python`，Linux 通常使用 `python3`）。
+
+Linux：
 
 ```bash
-git clone <你的仓库地址>
-cd {{NAME}}
-bash scripts/install.sh
+python3 scripts/install.py
 ```
 
-安装脚本可重复执行：已有目录会先移动到技能根目录同级的 `.skill-backups/`（可用 `DSH_SKILL_BACKUPS_DIR` 覆盖）中带时间戳的备份目录，再写入新版本；备份不会放在技能根目录内，避免被 DSH 当作可用 skill 扫描。个人数据目录 `~/.dsh/{{NAME}}/` 不会被修改。
+Windows：
 
-自定义技能根目录：
+```powershell
+python scripts/install.py
+```
+
+默认安装到 DSH 用户技能目录 `~/.dsh/skills/{{NAME}}/`。`scripts/install.sh` 只是可选的 Bash 包装，Windows 不需要 Bash。
+
+自定义技能根目录（两侧通用）：
 
 ```bash
-bash scripts/install.sh --target-root /path/to/skills
+python scripts/install.py --target-root /path/to/skills
+```
+
+安装器会先校验仓库，再在临时目录中校验待安装副本；已有安装会移动到 `DSH_SKILL_BACKUPS_DIR`（默认技能根目录同级的 `.skill-backups/`）中带时间戳的备份，然后完成替换。个人数据目录 `~/.dsh/{{NAME}}/` 不会被修改。
+
+如果 `requirements.txt` 含第三方 Python 依赖，可以在安装时加 `--install-deps`（会调用当前 Python 的 pip），或自行执行：
+
+```bash
+python -m pip install -r requirements.txt
 ```
 
 ## 使用
@@ -39,13 +54,20 @@ bash scripts/install.sh --target-root /path/to/skills
 ├── README.md
 ├── LICENSE
 ├── CHANGELOG.md
+├── requirements.txt
 ├── .gitignore
-├── .github/workflows/validate.yml
-├── docs/CONTRIBUTING.md
+├── .github/
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── workflows/validate.yml
+├── docs/
+│   ├── CONTRIBUTING.md
+│   └── PLATFORMS.md
 ├── scripts/
+│   ├── install.py
 │   ├── install.sh
 │   ├── validate.sh
 │   └── validate_skill.py
+├── tests/
 ├── references/          # 可选：按需读取的长文
 ├── templates/           # 可选：模板或资产
 ├── cases/               # 可选：可替换案例
@@ -54,18 +76,19 @@ bash scripts/install.sh --target-root /path/to/skills
 
 ## 验证
 
-```bash
-bash scripts/validate.sh --standard-repo
-```
-
-在临时技能根目录测试安装：
+仓库结构校验（默认要求标准仓库与跨平台声明；显式调用型另加 `--explicit-only`）：
 
 ```bash
-tmp="$(mktemp -d)"
-bash scripts/install.sh --target-root "$tmp"
-bash scripts/validate.sh --root "$tmp/{{NAME}}"
-rm -rf "$tmp"
+python scripts/validate_skill.py --root . --standard-repo --portable{{EXPLICIT_ONLY_FLAG_SUFFIX}}
 ```
+
+运行测试（包含校验器与安装/重装冒烟测试）：
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions 会在 Linux 与 Windows 上运行同一组命令。推送并打开 Pull Request 后，在 CI 页面确认两个平台均通过；未运行前不要把平台兼容标记为已验证。
 
 ## 贡献与许可
 

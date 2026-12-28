@@ -16,7 +16,7 @@
 
 ## 2. 推荐包结构
 
-标准可发布仓库通常包含：
+标准可发布仓库（默认交付形态）通常包含：
 
 ```text
 <skill-name>/
@@ -24,19 +24,33 @@
 ├── README.md                # 安装、使用、结构、验证说明
 ├── LICENSE
 ├── CHANGELOG.md
-├── docs/CONTRIBUTING.md
-├── .github/workflows/validate.yml
+├── requirements.txt
+├── docs/
+│   ├── CONTRIBUTING.md
+│   └── PLATFORMS.md
+├── .github/
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── workflows/validate.yml
 ├── scripts/
-│   ├── install.sh           # 安装/更新到技能目录
-│   ├── validate.sh          # 校验入口
+│   ├── install.py           # 跨平台安装/更新到技能目录
+│   ├── install.sh           # 可选 Bash 包装
+│   ├── validate.sh          # 可选 Bash 包装
 │   └── validate_skill.py    # 通用校验逻辑
+├── tests/                   # 校验器、安装器与行为测试
 ├── references/              # 按需读取的长篇知识（可选）
 ├── templates/               # 模板或骨架（可选）
 ├── cases/                   # 可替换的实例/案例（可选）
-└── tests/                   # 仓库自身测试（可选）
 ```
 
-不是每个 skill 都要有全部目录；`references/`、`templates/`、`cases/` 为空时不要为了“标准”制造无意义文件。但公开仓库的安装/校验/说明结构应当完整。
+不是每个 skill 都要有全部目录；`references/`、`templates/`、`cases/` 为空时不要为了“标准”制造无意义文件。但公开仓库的安装、校验、测试、平台说明、贡献流程和 CI 应完整，不能把“没有测试”“只在 Linux 跑过”当作默认。
+
+### 跨平台基线
+
+- 对 Linux 与 Windows 都支持的 skill：入口和核心工具使用 Python 3.10+ 标准库；Bash 脚本只能作为可选包装，不成为校验、安装或测试的唯一入口。
+- 文件路径用 `pathlib`，启动子进程用 `sys.executable`，不硬编码 `/tmp`、个人主目录或 `shell=True`。
+- 文档分别给出 Linux 与 Windows 命令；`docs/PLATFORMS.md` 写清支持平台、外部依赖、缺失时行为以及 Windows 原生运行/远端 CI 的真实验证状态。
+- 只支持某个平台时，在 Spec 与 `PLATFORMS.md` 明确写出；不要用“默认跨平台”掩盖未验证项。
+- 发布前用 `--portable` 校验平台声明、安装器、测试、依赖版本固定、CI 矩阵与个人绝对路径。
 
 ### 安装后的最小运行集
 

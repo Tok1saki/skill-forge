@@ -2,32 +2,37 @@
 
 欢迎提交问题、流程改进、校验规则和案例。请保持改动聚焦，不要顺便重构无关文件。
 
+## 支持边界
+
+本仓库声明支持 Linux 与 Windows 的开发、维护和使用，运行时依赖 Python 3.10+。新增依赖或平台能力前，先更新 [`docs/PLATFORMS.md`](PLATFORMS.md)，并说明验证状态。
+
 ## 分支与 Pull Request
 
 除初始发布和仓库维护者的紧急修复外，所有改动建议通过功能分支和 Pull Request 合并：
 
 1. 从 `main` 创建功能分支，例如 `feat/...`、`fix/...`、`docs/...`。
-2. 在分支上完成改动并本地验证。
-3. 推送分支后向 `main` 提交 Pull Request，说明动机、改动内容和验证方式。
-4. 等待 `validate` CI 通过并完成评审后，使用 squash merge。
+2. 在分支上完成改动，并同时更新文档与测试。
+3. 推送分支后向 `main` 提交 Pull Request，按 `.github/PULL_REQUEST_TEMPLATE.md` 说明动机、改动内容和验证方式。
+4. 等待 Linux 与 Windows 的 `validate` CI 均通过并完成评审后，使用 squash merge。
 5. 合并后删除功能分支。
 
 ## 本地验证
 
-在仓库根目录执行：
+在仓库根目录执行（Linux `python3`，Windows `python`）：
 
 ```bash
-bash scripts/validate.sh --standard-repo
+python scripts/validate_skill.py --root . --standard-repo --portable{{EXPLICIT_ONLY_FLAG_SUFFIX}}
+python -m unittest discover -s tests -v
 ```
 
-校验安装脚本：
+测试安装与重装（会使用临时目录；不需要 Bash）：
 
 ```bash
-tmp="$(mktemp -d)"
-bash scripts/install.sh --target-root "$tmp"
-bash scripts/validate.sh --root "$tmp/{{NAME}}"
-rm -rf "$tmp"
+python scripts/install.py --target-root /tmp/skills-test
+python scripts/install.py --target-root /tmp/skills-test
 ```
+
+Windows 上可把 `/tmp/skills-test` 换成 `%TEMP%\skills-test`。测试结束后自行删除临时目录。
 
 ## 内容规则
 
@@ -46,8 +51,9 @@ rm -rf "$tmp"
 ## 检查清单
 
 - [ ] 只改了与目标相关的文件
-- [ ] `bash scripts/validate.sh --standard-repo` 通过
-- [ ] 安装脚本在临时目录中安装成功
+- [ ] `python scripts/validate_skill.py --root . --standard-repo --portable{{EXPLICIT_ONLY_FLAG_SUFFIX}}` 通过
+- [ ] `python -m unittest discover -s tests -v` 通过
+- [ ] 安装脚本在临时目录中安装与重装成功
 - [ ] 文档中的命令和参数与实际实现一致
 - [ ] 未验证的内容已明确标注
 - [ ] 未包含个人数据、密钥或内部日志

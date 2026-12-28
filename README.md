@@ -1,82 +1,73 @@
 # skill-forge
 
-面向 DeepSeek Harness（DSH）与通用 `SKILL.md` 生态的**技能制作技能**（meta-skill）。它把“我想做一个能处理某类问题的 skill”这句话，推进成一份有清晰边界、可安装、可校验、可维护、可协作的技能包。
+面向 DeepSeek Harness（DSH）与通用 `SKILL.md` 生态的**技能制作技能**（meta-skill）。它把“我想做一个能处理某类问题的 skill”推进成一份边界清晰、可安装、可校验、可维护、可协作、可跨平台开发的技能仓库。
 
-它只在用户明确调用 `/skill-forge` 时启动；不会在普通任务中自动开始造 skill，也不会替目标 skill 执行它的领域工作。
+它只在用户明确调用 `/skill-forge` 时启动；不会在普通任务中自动开始造 skill，也不会替目标 skill 执行领域任务。
 
 ## 设计目标
 
 - **显式调用**：`disable-model-invocation: true` 阻止模型自动加载；`/skill-forge` 是唯一正常入口。
 - **先澄清再动手**：先确认目的、触发与非触发、输入输出、约束和验收场景，再决定结构。
-- **反对模板堆砌**：简单 skill 保持精简，复杂 skill 才拆分 `references/`、`scripts/`、`cases/` 等资源。
-- **可验证**：结构校验、脚本检查、临时安装测试、行为验收分开执行，未验证的内容明确标注。
-- **领域无关**：通用方法放在核心，具体项目事实放在可替换的案例或参考文件中。
-- **诚实反馈**：发现范围过大、触发条件危险、结构过度设计或要求不可验证时直接指出，不因用户情绪改答案。
-- **持续演进**：可迁移的制作经验记录在个人数据目录，不进入仓库，也不因单次成功就固化成通用规则。
-- **安全与隐私**：不生成包含密钥、cookies、内部日志或个人隐私的公开 skill 包。
+- **标准仓库默认交付**：新 skill 默认带 `README`、`LICENSE`、`CHANGELOG`、贡献指南、平台说明、PR 模板、requirements、安装器、校验器、测试与 CI；原型可以轻量，但必须明确标注，不冒充可发布版本。
+- **跨平台基线**：面向 Linux 与 Windows，核心脚本使用 Python 3.10+ 标准库；Bash 只是可选兼容包装，不作为必需依赖。
+- **可验证**：结构校验、跨平台约束、脚本检查、临时安装/重装测试、GitHub Actions 配置和行为验收分开执行，未验证项明确标注。
+- **证据驱动演进**：单次观察不直接固化成规则；模板、校验器和核心规则按版本、失败案例和验收结果演进。
+- **领域无关、诚实反馈**：项目事实放案例或参考文件；范围不可行、验证不足或触发边界危险时直接指出。
 
 ## 安装
 
-要求：Bash 与 Python 3（当前脚本只依赖标准库）。默认安装到 DSH 用户技能目录 `~/.dsh/skills/skill-forge/`。
+要求：Python 3.10+（Linux 与 Windows 通用）。运行时只依赖标准库，不需要 Bash。
+
+Linux（仓库根目录）：
 
 ```bash
-git clone https://github.com/Tok1saki/skill-forge.git
-cd skill-forge
-bash scripts/install.sh
+python3 scripts/install.py
 ```
 
-安装脚本是幂等的：已有 `skill-forge` 目录会先移动到技能根目录同级的 `.skill-backups/`（可用 `DSH_SKILL_BACKUPS_DIR` 覆盖）中带时间戳的备份目录，再写入新版本；备份不会放在技能根目录内，避免被 DSH 当作可用 skill 扫描。个人数据目录 `~/.dsh/skill-forge/` 不会被修改。
+Windows（仓库根目录）：
+
+```powershell
+python scripts/install.py
+```
+
+默认安装到 DSH 用户技能目录 `~/.dsh/skills/skill-forge/`。安装器会先校验仓库，再在临时目录中校验待安装副本；已有安装会移动到 `DSH_SKILL_BACKUPS_DIR`（默认技能根目录同级的 `.skill-backups/`）中带时间戳的备份。个人数据目录 `~/.dsh/skill-forge/` 不会被修改。
 
 自定义技能根目录：
 
 ```bash
-bash scripts/install.sh --target-root /path/to/skills
-# 或者
-DSH_SKILLS_DIR=/path/to/skills bash scripts/install.sh
+python scripts/install.py --target-root /path/to/skills
 ```
 
-更新已安装版本：
+`scripts/install.sh` 是可选的 Bash 包装；Windows 直接使用 `scripts/install.py`。如果目标仓库的 `requirements.txt` 含第三方 Python 依赖，可以加 `--install-deps` 调用 pip，或自行执行 `python -m pip install -r requirements.txt`（本仓库当前没有第三方依赖）。
 
-```bash
-cd skill-forge
-git pull
-bash scripts/install.sh
-```
-
-安装完成后，如果 DSH 的斜杠菜单还没有出现 `/skill-forge`，重新加载或重启 DSH。
+安装完成后，如果 DSH 斜杠菜单没有出现 `/skill-forge`，重新加载或重启 DSH。
 
 ## 使用
-
-新建 skill：
 
 ```text
 /skill-forge 帮我做一个 skill：把任意 Markdown 文档整理成适合公开分享的中文说明
 ```
 
-审查并改进已有 skill：
-
 ```text
-/skill-forge 审查 ~/.dsh/skills/teach-me/：找出触发边界、结构和验证方面的问题，先给建议再改
+/skill-forge 审查已有 skill：找出触发边界、结构、安装和验证问题，先给建议再改
 ```
 
-打包成标准仓库：
-
 ```text
-/skill-forge 给现有的 my-skill 补齐 README、安装脚本、校验脚本和 GitHub Actions，不改它的核心行为
+/skill-forge 给现有 skill 补齐标准仓库、跨平台安装器、测试和 GitHub Actions
 ```
 
 结束制作模式：`结束 skill-forge`、`停止 skill-forge` 或 `退出 skill-forge`。
 
-### 它会怎么工作
+### 工作方式
 
-1. **澄清需求**：只问会改变结果的关键问题，形成一页以内的 Skill Spec。
-2. **确定结构**：选择显式或自动触发策略、资源拆分和验收场景。
-3. **生成骨架**：使用 `scripts/scaffold_skill.py` 创建标准仓库结构。
-4. **编写内容**：定制 `SKILL.md`、参考文档、可选脚本和案例。
-5. **验证**：运行结构校验、脚本检查、临时安装测试和可达的行为验收。
-6. **交付**：给出路径、安装命令、已验证项、未验证项和限制。
+1. **澄清需求**：只问会改变结果的关键问题，形成 Skill Spec，写明平台、依赖与完成定义。
+2. **确定结构**：选择触发策略、资源拆分、标准仓库文件与验收场景。
+3. **生成骨架**：`scripts/scaffold_skill.py` 生成标准仓库、跨平台安装与校验脚本、测试和 CI，并初始化本地 Git 的 `main` 分支（不自动提交或推送）。
+4. **编写内容**：定制 `SKILL.md`、参考文档、项目脚本和案例。
+5. **验证**：运行结构/可移植性校验、Python 单测、安装与重装测试、生成后测试与行为验收。
+6. **交付**：列出路径、安装命令、已验证项、未验证项和限制；不擅自公开或推送。
 
-详细规则在 [`SKILL.md`](SKILL.md) 中；工作方法参考 `references/` 下的文档。
+详细规则见 [`SKILL.md`](SKILL.md)；方法参考 `references/`。
 
 ## 仓库结构
 
@@ -86,34 +77,24 @@ skill-forge/
 ├── README.md
 ├── LICENSE
 ├── CHANGELOG.md
+├── requirements.txt
 ├── .gitignore
-├── .github/workflows/validate.yml
+├── .github/
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── workflows/validate.yml
 ├── docs/
-│   └── CONTRIBUTING.md
+│   ├── CONTRIBUTING.md
+│   └── PLATFORMS.md
 ├── references/
-│   ├── skill-anatomy.md
-│   ├── interview-and-spec.md
-│   ├── validation-and-testing.md
-│   └── evolution-and-collaboration.md
 ├── scripts/
+│   ├── install.py
 │   ├── install.sh
 │   ├── validate.sh
 │   ├── scaffold_skill.py
 │   └── validate_skill.py
 ├── templates/
-│   ├── SKILL.md.tmpl
-│   ├── README.md.tmpl
-│   ├── LICENSE.tmpl
-│   ├── CHANGELOG.md.tmpl
-│   ├── CONTRIBUTING.md.tmpl
-│   ├── validate.yml.tmpl
-│   ├── install.sh.tmpl
-│   ├── validate.sh.tmpl
-│   └── .gitignore.tmpl
 ├── cases/
-│   └── teach-me.md
 └── tests/
-    └── test_skill_forge.py
 ```
 
 ## 工具脚本
@@ -121,70 +102,59 @@ skill-forge/
 ### 生成标准骨架
 
 ```bash
-python3 scripts/scaffold_skill.py \
+python scripts/scaffold_skill.py \
   --name my-skill \
   --description "仅在用户明确调用 /my-skill 时启用的……" \
   --target /path/to/my-skill
 ```
 
-默认生成显式调用型 skill。只有用户明确要求自动触发时才使用 `--allow-auto`。目标目录必须不存在或为空；脚本不会覆盖已有仓库。
-
-生成的骨架带有待填写的模板内容，不能未经定制直接交付。具体规则见 `SKILL.md` 第四步。
+默认生成显式调用型 skill；只有明确要求自动触发时才加 `--allow-auto`。目标目录必须不存在或为空；脚本不会覆盖已有仓库。骨架会初始化本地 Git（`main` 分支），但不会提交或推送。骨架含 TODO 占位，未经定制不能交付。
 
 ### 校验
 
-校验仓库（含标准仓库文件）：
+基础结构校验（任意 skill 包或安装副本）：
 
 ```bash
-bash scripts/validate.sh --standard-repo
+python scripts/validate_skill.py --root /path/to/my-skill
 ```
 
-校验任意一个 skill 包目录或安装后的副本：
+标准仓库校验：
 
 ```bash
-bash scripts/validate.sh --root /path/to/my-skill
+python scripts/validate_skill.py --root . --standard-repo
 ```
 
-显式调用类型强制检查：
+Linux/Windows 可移植性校验（隐含 `--standard-repo`）：
 
 ```bash
-python3 scripts/validate_skill.py --root /path/to/my-skill --explicit-only
+python scripts/validate_skill.py --root . --standard-repo --portable --explicit-only
 ```
 
-`validate_skill.py` 检查：
+`--portable` 额外检查：`docs/PLATFORMS.md`、安装器、测试、需求文件与版本固定、CI 的 ubuntu-latest + windows-latest 矩阵、Python 校验与测试命令、个人绝对路径和平台不可用路径；环境没有 Bash 时跳过 shell 语法检查并标注。该层保证仓库满足跨平台开发与验证契约，不代表已在每个平台实际运行。
 
-- `SKILL.md`、`README.md`、`LICENSE` 存在且非空；
-- frontmatter 中的 `name`、`description`、`disable-model-invocation` 与 `license`；
-- `name` 符合 kebab-case 且与目录名一致；
-- 显式调用模式下存在 `/skill-name` 入口说明；
-- `SKILL.md` 不残留模板占位符；
-- 脚本目录中的 shell 语法与 Python 语法；
-- 标准仓库模式下额外检查 CHANGELOG、贡献指南、CI、安装与校验脚本。
+仓库布局支持两种：根目录直接是技能（单技能仓库），或根目录没有 `SKILL.md`、技能放在 `skills/<name>/SKILL.md`（技能包仓库）。后一种会逐一检查每个技能的 `SKILL.md`、`README.md`、`LICENSE`、名称与目录一致性，根级 README 必须提到每个技能；标准仓库与可移植性检查只对根目录执行一次。
 
 ### 本地测试
 
 ```bash
-python3 -m unittest discover -s tests -v
+python -m unittest discover -s tests -v
 ```
 
-### 安装到临时目录验证
+测试全部通过 Python 调用；覆盖校验器、可移植性反例、脚手架生成/安装/重装、个人数据隔离和生成后测试。
 
-```bash
-tmp="$(mktemp -d)"
-bash scripts/install.sh --target-root "$tmp"
-bash scripts/validate.sh --root "$tmp/skill-forge"
-rm -rf "$tmp"
-```
+### 静态仓库与 CI
+
+`validate.yml` 在 Ubuntu 与 Windows、Python 3.10 与 3.12 上执行校验和测试。CI 首次运行前，Windows 原生执行属于“未验证”；推送或 PR 后应查看真实结果。平台现状见 [`docs/PLATFORMS.md`](docs/PLATFORMS.md)。
 
 ## 个人数据与隐私
 
-- `~/.dsh/skill-forge/craft-log.md` 用于记录跨 skill 可复用的制作经验；它不是必需文件，也不会随仓库分发。
-- 不要把用户画像、学习记录、密码、密钥、cookies、内部日志或私有地址提交到公开仓库。
-- 安装脚本不会修改个人数据目录。
+- `~/.dsh/skill-forge/craft-log.md` 记录跨 skill 可复用的制作经验；不随仓库分发。
+- 不要提交用户画像、学习记录、密码、密钥、cookies、内部日志、私有地址或带个人信息的截图。
+- 安装脚本不修改个人数据目录。
 
 ## 贡献
 
-协作流程见 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)：功能分支、Pull Request，CI 通过后合并。请保持改动聚焦，新增规则和模板要说明依据并补充验证。
+协作流程见 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)：功能分支、Pull Request、Linux/Windows CI 通过后合并。
 
 ## 许可
 

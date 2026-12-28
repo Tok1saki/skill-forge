@@ -1,0 +1,31 @@
+# 平台与依赖
+
+## 支持范围
+
+- **Linux**：支持主流发行版（Python 3.10+）。`scripts/install.sh` 是可选 Bash 包装脚本，核心命令使用 `python3 scripts/install.py`。
+- **Windows**：支持 Windows 10/11（Python 3.10+）。使用 `python scripts/install.py` 或 `py -3 scripts/install.py`；不要求 Bash。
+- **macOS 与其他平台**：未声明支持，除非本文件明确补充并完成验证。Linux/Windows 兼容不等于在所有环境都测试过。
+
+## 运行时依赖
+
+- Python 3.10 及以上；本仓库的默认工具只依赖标准库。
+- 第三方 Python 依赖只写在 `requirements.txt` 中，并用 `==` 固定版本；不要在这里记录另一套版本。
+- Bash：仅用于可选的 `scripts/install.sh` 包装；没有 Bash 时直接调用 `scripts/install.py` 即可。
+- 外部程序或服务（如 Node.js、Electron、Office、LibreOffice、系统字体）：本仓库默认不需要。若新增依赖，请在此列出最低版本、安装方式，以及缺失时的失败/降级行为。
+
+## CI 与本地验证
+
+- GitHub Actions 的 `validate.yml` 应在 Linux（ubuntu-latest）与 Windows（windows-latest）上运行校验与 `tests/`。
+- 本地重新验证：
+
+```bash
+python scripts/validate_skill.py --root . --standard-repo --portable{{EXPLICIT_ONLY_FLAG_SUFFIX}}
+python -m unittest discover -s tests -v
+```
+
+- 当前验证状态：本文件的通用模板只证明结构与本地命令；首次创建后，请在本地、推送后的 CI 或 PR 中记录实际运行结果。未运行的平台或外部工具不得写成“已验证”。
+
+## 已知限制
+
+- GitHub Actions 首次运行前，Windows 原生环境仍未验证。
+- 不能在没有外部工具/DOM/字体等环境时验证渲染效果；这类检查要单独标记“未验证/待确认”。

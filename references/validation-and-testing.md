@@ -1,50 +1,63 @@
 # 验证与测试
 
-验证的目标是让“能用”有证据，而不是给交付物贴一个“已完成”的标签。分为结构、安装、行为三层；能自动化的自动化，不能自动化的明确标“未验证”。
+验证的目标是让“能用”有证据，而不是给交付物贴一个“已完成”的标签。分为结构、安装、生成物、行为四层；能自动化的自动化，不能自动化的明确标“未验证”。默认按 Linux + Windows 的可移植标准验证。
 
 ## 1. 结构校验
 
-使用本技能的校验脚本：
+使用本技能的校验脚本（以下命令在目标仓库或 `<skill-forge目录>` 按上下文执行）：
 
 ```bash
-bash scripts/validate.sh --root /path/to/skill
+python scripts/validate_skill.py --root /path/to/skill
 ```
 
-标准仓库模式：
+标准可发布仓库（默认形态）：
 
 ```bash
-bash scripts/validate.sh --root /path/to/skill --standard-repo
+python scripts/validate_skill.py --root /path/to/skill --standard-repo --portable
 ```
 
-实际检查项以脚本源码为准，至少覆盖：
+显式调用型加 `--explicit-only`；自动调用型必须能解释为什么需要自动触发。校验器至少覆盖：
 
 - `SKILL.md`、`README.md`、`LICENSE` 存在且非空；
 - YAML frontmatter 可解析出 `name`、`description`、`disable-model-invocation`、`license`；
 - 名称是 kebab-case，且与目录名一致；
 - 显式调用型 skill 含 `/skill-name` 入口说明；
-- `SKILL.md` 不残留未替换的模板占位符；
-- `scripts/` 中的 shell 脚本语法与 Python 脚本语法正确；
-- 标准仓库模式还检查 CHANGELOG、贡献指南、CI、安装与校验脚本。
+- `SKILL.md` 不残留未替换的模板占位符，但保留 `${{ matrix.os }}` 这类 GitHub Actions 表达式；
+- `scripts/` 中的 Python 脚本可编译；有 `bash` 时检查 shell 脚本语法，缺少 `bash` 时明确报 `skipped`，不能伪装成已检查；
+- 标准仓库模式还检查 CHANGELOG、贡献指南、`docs/PLATFORMS.md`、PR 模板、CI、`requirements.txt`、`scripts/install.py`、`scripts/validate_skill.py` 与 `tests/`；
+- `--portable` 还检查平台声明覆盖 Linux 与 Windows、安装器不依赖 Bash、测试存在且不依赖固定 `/tmp`、依赖版本固定、CI 覆盖双平台且调用 `--portable` 与测试、没有个人绝对路径、没有平台不可用路径或个人敏感信息。
 
 脚本不替代人工质量评审。结构通过不等于内容一定好。
 
-## 2. 安装与打包校验
+## 2. 测试、安装与生成物校验
+
+先运行被验证仓库自己的测试（从仓库根目录）：
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+安装器验证（Linux 用 `mktemp -d`，Windows 用 `%TEMP%` 下的临时目录；两者都有 `pathlib`/`subprocess` 入口）：
 
 ```bash
 tmp="$(mktemp -d)"
-bash scripts/install.sh --target-root "$tmp"
-bash scripts/validate.sh --root "$tmp/<skill-name>"
+python scripts/install.py --target-root "$tmp"
+python scripts/validate_skill.py --root "$tmp/<skill-name>" --standard-repo --portable
 ```
 
 还要检查：
 
+- 安装器先在暂存目录完成校验，成功后再替换目标安装；失败不破坏现有安装；
+- 重复安装会为旧目录创建带时间戳的备份，不静默覆盖；
+- 个人数据目录（如 `~/.dsh/<skill-name>/`、`~/.dsh/skill-forge/` 的个人记录）不被修改；
+- 默认不静默安装外部依赖；需要时用显式 `--install-deps` 或文档命令，并给出失败处理说明；
 - 安装后的目录包含 `SKILL.md`、README、LICENSE 以及 `SKILL.md` 引用的资源；
-- 重复安装会备份旧目录，不静默覆盖；
-- 个人数据目录（如 `~/.dsh/<skill-name>/`）不被修改；
-- 安装脚本在没有网络、缺少可选目录时不会莫名失败；
-- permission/executable bit 正确（尤其是 `scripts/*.sh`）。
+- 没有网络、缺少可选目录或工具时不莫名失败；Bash 只是可选包装，不应是安装的唯一入口；
+- 平台相关可执行权限由安装器设置；Windows 不依赖 POSIX 权限位。
 
-如果项目提供 CI，在 CI 中运行与本地相同的校验和安装测试，避免“本地通过、CI 失败”。
+如果修改了本仓库模板，必须实际生成一个临时 skill 仓库并在其中运行 `validate_skill.py --standard-repo --portable` 与生成的自身测试；生成物通过才算模板可信。
+
+如果项目提供 CI，本地运行与 CI 相同的 portable 校验与测试。远端 CI 尚未运行、Windows 未原生实测时，在交付中写明，不能写成“已通过”。
 
 ## 3. 行为验收矩阵
 
@@ -74,21 +87,24 @@ bash scripts/validate.sh --root "$tmp/<skill-name>"
 - 运行了什么命令；
 - 退出码/关键输出；
 - 哪些场景实际跑过，哪些没有；
+- 平台状态：Linux、Windows、CI 分别验证到哪一步；
 - 已知限制和未验证项。
 
 示例：
 
 ```text
 已验证：
-- bash scripts/validate.sh --standard-repo → 通过
-- python3 -m unittest discover -s tests -v → 12 tests OK
-- bootstrap install 到 /tmp/... → 通过
+- python scripts/validate_skill.py --root . --standard-repo --portable --explicit-only → 通过
+- python -m unittest discover -s tests -v → 14 tests OK
+- 临时技能根目录安装、重复安装、备份与个人数据隔离 → 通过
+- 脚手架生成临时仓库并填完 TODO → 生成物 portable 校验与自身测试通过
 
 未验证：
-- 真实外部 API 的端到端调用（无可用凭据）
+- GitHub Actions 远端 CI 尚未运行
+- Windows 原生执行尚未实测（本地命令与路径已做静态兼容）
 ```
 
-不要把“检查过文件存在”写成“功能已验证”。不要把“看起来合理”写成“已通过”。
+不要把“检查过文件存在”写成“功能已验证”。不要把“看起来合理”写成“已通过”。不要把“Linux 下通过”写成“Windows 也可用”。
 
 ## 5. 反例测试：故意制造失败
 
@@ -96,9 +112,12 @@ bash scripts/validate.sh --root "$tmp/<skill-name>"
 
 - 去掉 `disable-model-invocation: true` 时，`--explicit-only` 必须失败；
 - 名称含大写/下划线或与目录不一致时必须失败；
-- 保留模板占位符时必须失败；
-- shell 脚本语法错误时必须失败；
-- 缺少 README 或 LICENSE 时必须失败。
+- 保留模板占位符时必须失败；但 `${{ matrix.os }}` 不应被误判；
+- shell 脚本语法错误（有 bash 时）或 Python 脚本编译错误时必须失败；
+- 缺少 README 或 LICENSE 时必须失败；
+- 缺少 `docs/PLATFORMS.md`、Windows CI、安装器或测试时 `--standard-repo` / `--portable` 必须失败；
+- 未固定依赖版本、写死个人绝对路径、包含密钥/私人日志时必须失败；
+- 安装器目标非空且不带 `--force`、或重装不备份旧目录时必须失败，正常重装必须保留备份与现有安装。
 
 只测成功路径的校验器很可能是纸老虎。
 

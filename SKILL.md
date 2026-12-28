@@ -27,7 +27,7 @@ metadata:
 
 1. **新建（默认）**：从想法或需求创建新的 skill 包。
 2. **审查改进**：读取已有 skill 或仓库，找出触发边界、结构、验证或维护问题，给出最小可行改动并实施经用户同意的部分。
-3. **发布打包**：给已有 skill 补齐标准仓库结构、README、LICENSE、安装脚本、校验脚本、贡献指南和 CI，不改变它的核心行为。
+3. **发布打包**：给已有 skill 补齐标准仓库结构、README、LICENSE、CHANGELOG、跨平台安装器、校验器、测试、贡献指南和 CI，不改变它的核心行为；同时审计它的平台依赖与可移植性。
 
 ## 进入前
 
@@ -57,13 +57,15 @@ Spec 模板与提问清单见 `references/interview-and-spec.md`。
   - 领域案例放 `cases/`，模板或资产放 `templates/` 或 `assets/`；案例是可替换素材，不是核心依赖。
 - 简单 skill 不要为了“完整”塞满目录；复杂 skill 不要把全部内容倾倒进一个巨型 `SKILL.md`。
 - 至少规划三个行为场景：正常触发、不应触发/信息不足、异常或停止；设计阶段就确定怎样验证。
+- **标准仓库是默认交付**：新 skill 默认产出可发布的标准仓库（标准元数据、安装器、校验器、测试、CI、贡献流程），而不是只在个人电脑上能跑的提示词目录。确需控制在最小原型时，必须在 Spec 和交付中明确写“原型，不满足发布标准”，不能冒充可发布版本。
+- **平台先声明**：明确支持的平台与依赖。默认按 Linux + Windows 设计，核心入口使用 Python 3.10+ 标准库；Bash 仅作可选兼容包装。若只能在其他平台运行，在 Spec 中记录理由、安装方式、验证状态和未支持范围，不默认宣称跨平台。
 
 ## 第三步：生成标准骨架
 
-本技能目录下的 `scripts/scaffold_skill.py` 可生成标准的可安装仓库骨架：
+本技能目录下的 `scripts/scaffold_skill.py` 可生成标准的可安装、可维护仓库骨架（Linux/Windows 通用）：
 
 ```bash
-python3 <skill-forge目录>/scripts/scaffold_skill.py \
+python <skill-forge目录>/scripts/scaffold_skill.py \
   --name my-skill \
   --description "仅在用户明确调用 /my-skill 时启用的……" \
   --target /path/to/my-skill
@@ -71,7 +73,8 @@ python3 <skill-forge目录>/scripts/scaffold_skill.py \
 
 - 默认显式调用；只有用户明确要求自动触发时才加 `--allow-auto`。
 - 目标目录必须不存在，或为空目录；脚本不会覆盖已有项目。需要新版本时换新路径，或先征得用户同意再处理旧目录。
-- 骨架包含 `SKILL.md`、`README.md`、`LICENSE`、`CHANGELOG.md`、`docs/CONTRIBUTING.md`、`.github/workflows/validate.yml`、`scripts/install.sh`、`scripts/validate.sh`、`scripts/validate_skill.py`、`.gitignore` 和可选的资源目录。
+- 骨架包含 `SKILL.md`、`README.md`、`LICENSE`、`CHANGELOG.md`、`requirements.txt`、`docs/CONTRIBUTING.md`、`docs/PLATFORMS.md`、`.github/PULL_REQUEST_TEMPLATE.md`、`.github/workflows/validate.yml`、`scripts/install.py`、`scripts/install.sh`、`scripts/validate.sh`、`scripts/validate_skill.py`、`tests/`、`.gitignore` 和可选的资源目录。
+- 脚手架会初始化本地 Git 的 `main` 分支，但不会自动提交或推送；不要把它误认为已发布。
 - 骨架默认带有待补充的模板文字；生成后必须按 Spec 定制，不得把未修改的骨架直接交付。
 
 ## 第四步：编写可执行的内容
@@ -80,6 +83,9 @@ python3 <skill-forge目录>/scripts/scaffold_skill.py \
 - 明确哪些是硬规则（不可被适配绕过），哪些是可调整偏好；不要把领域知识写成不可变事实。
 - 命令、参数、路径必须与真实脚本或 `--help` 一致；用相对路径或用户目录变量，不写死个人绝对路径。
 - 引用文件必须存在并有实际用途；不要让 `SKILL.md` 指向不存在的参考或脚本。
+- 跨平台实现优先使用 `pathlib`、`sys.executable`、`subprocess` 参数列表与显式 `encoding="utf-8"`；不要用 `shell=True`、硬编码 `/tmp`、只调用 `bash`/`python3` 的测试或只校验 POSIX 路径的实现。
+- 文档分别给出 Linux 与 Windows 可直接执行的命令；平台未实际验证时，在 `docs/PLATFORMS.md` 和交付中写明“未验证/待确认”，并说明 CI 首次运行前不能当作已通过。
+- 保护个人数据：安装/更新器默认不覆盖个人数据目录、先校验暂存副本、已有安装先备份、失败不破坏现有安装；新增外部依赖时写入 `requirements.txt` 与 `docs/PLATFORMS.md`。
 - 处理失败：输入缺失时先问一个关键问题；工具不可用或无法验证时明确说明，不编造成功；涉及删除、覆盖、发布、凭据或外部副作用的操作先获得确认。
 - 安全与隐私：不提交密码、密钥、cookie、私有地址、内部日志或无关个人数据；脚本遵循最小权限和可回滚原则。
 - 质量检查：
@@ -91,26 +97,31 @@ python3 <skill-forge目录>/scripts/scaffold_skill.py \
 
 ## 第五步：验证（必须执行）
 
-对目标 skill 运行以下检查，并记录实际结果：
+对目标 skill 运行以下检查，并记录实际结果。所有命令都用 Python 入口，Windows 不需要 Bash：
 
 1. 结构校验：
    ```bash
-   bash <skill-forge目录>/scripts/validate.sh --root <目标目录>
+   python <skill-forge目录>/scripts/validate_skill.py --root <目标目录>
    ```
-   标准仓库还应在目标目录运行 `bash scripts/validate.sh --standard-repo`。
-2. 脚本检查：所有 shell 脚本通过 `bash -n`，Python 脚本可编译；必要时运行目标 skill 自带测试。
-3. 安装校验：在临时技能根目录执行 `bash scripts/install.sh --target-root <临时目录>`，再校验安装后的副本；确认重复安装会备份旧目录，且不修改个人数据目录。
-4. 行为验收：至少覆盖正常调用、不应触发（或普通任务不自动进入）、信息不足、停止/错误路径。能自动化的用脚本或测试；不能自动运行的明确标为“未验证”，不要假装通过。
-5. 未通过时先修复再重新验证；不要带已知失败交付。若某项因环境限制无法验证，在交付说明中列出原因和手动验证步骤。
+   标准仓库应在目标目录运行：
+   ```bash
+   python scripts/validate_skill.py --root . --standard-repo --portable
+   ```
+   显式调用型再加 `--explicit-only`。`--portable` 校验 Linux/Windows 支持声明、安装器、测试、依赖版本固定、CI 矩阵、个人绝对路径和平台不可用路径；没有 Bash 时会跳过 shell 语法检查，不算失败但要在交付中说明属于未执行项。
+2. 测试：运行目标仓库 `python -m unittest discover -s tests -v`（或仓库实际声明的等价测试命令）。生成后的模板仓库也必须实际跑通自己的测试，包含校验器与安装/重装测试。
+3. 安装校验：在临时技能根目录执行 `python scripts/install.py --target-root <临时目录>`，再对安装后的副本做基础校验；重复安装两次并确认旧目录被备份、暂存目录被清理、个人数据目录不被修改。外部依赖如需安装，显式使用 `--install-deps` 或文档命令，不静默修改环境。
+4. 生成物校验：脚手架生成的新仓库在填完 TODO 后必须通过 `--portable` 和自身测试；本仓库通过不代表生成物通过。
+5. 行为验收：至少覆盖正常调用、不应触发（或普通任务不自动进入）、信息不足、停止/错误路径。能自动化的用脚本或测试；不能自动运行的明确标为“未验证”，不要假装通过。
+6. 平台与 CI：确认 `validate.yml` 覆盖 Linux 与 Windows，且命令与 README 一致；远端 CI 尚未运行或 Windows 未实测时，交付中写明。未通过时先修复再重新验证，不要带已知失败交付。
 
 详细门槛和测试矩阵见 `references/validation-and-testing.md`。
 
 ## 第六步：交付与持续演进
 
-- 交付时给出：skill 名称、文件位置、安装命令、调用方式、实际运行过的验证及结果、未验证项与边界。
+- 交付时给出：skill 名称、文件位置、支持平台、安装命令、调用方式、实际运行过的验证及结果、未验证项与边界。标准仓库应说明结构校验、测试、安装/重装、生成物测试与 CI 配置中哪些真的运行过。
 - 不擅自执行 `git push`、创建公开仓库或发布 Release；用户明确要求并授权后进行，并遵守 `references/evolution-and-collaboration.md`。没有认证时不要假装推送成功，也不引导用户把密码发到聊天里。
 - 在 `~/.dsh/skill-forge/craft-log.md` 记录可迁移的经验：现象、证据、假设、后续改法。不要记录密码、密钥或个人隐私。单次观察只作为假设，多个 skill 复现后才建议修改本技能的模板、脚本或核心规则。
-- 修改 `skill-forge` 自身的核心规则、脚本或模板时，按本技能自己的验证流程执行，并保留 CHANGELOG 变更记录。
+- 修改 `skill-forge` 自身的核心规则、脚本或模板时，按本技能自己的验证流程执行（`--portable`、全部测试、生成物端到端），并保留 CHANGELOG 变更记录。重要规则升级用真实已有 skill 做一轮 dogfood，验证校验器能拦住真实缺口、模板生成物能通过。
 
 ## 本技能的资源入口
 
@@ -120,8 +131,8 @@ python3 <skill-forge目录>/scripts/scaffold_skill.py \
 - `references/evolution-and-collaboration.md`：版本、贡献流程、证据驱动演进和发布边界。
 - `cases/teach-me.md`：从教学需求到 teach-me 的可发布技能示例。
 - `scripts/scaffold_skill.py`：生成标准仓库骨架。
-- `scripts/validate_skill.py`、`scripts/validate.sh`：结构与规则校验。
-- `scripts/install.sh`：安装/更新到技能根目录。
+- `scripts/validate_skill.py`、`scripts/validate.sh`：结构与规则校验（含 `--standard-repo`、`--portable`、`--explicit-only`）。
+- `scripts/install.py`、`scripts/install.sh`：跨平台安装/更新到技能根目录（Python 入口必需，Bash 为可选包装）。
 - `templates/`：新建仓库使用的模板。
 
 ## 开始时的第一句话
