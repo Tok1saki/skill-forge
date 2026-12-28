@@ -23,7 +23,7 @@
 在仓库根目录执行（Linux 通常用 `python3`，Windows 用 `python`）：
 
 ```bash
-python scripts/validate_skill.py --root . --standard-repo --portable --explicit-only
+python scripts/validate_skill.py --root . --standard-repo --portable
 python -m unittest discover -s tests -v
 ```
 
@@ -46,7 +46,7 @@ python scripts/scaffold_skill.py --name sample-skill --description "Sample skill
 
 ```bash
 cd /tmp/sample-skill
-python scripts/validate_skill.py --root . --standard-repo --portable --explicit-only
+python scripts/validate_skill.py --root . --standard-repo --portable
 python -m unittest discover -s tests -v
 ```
 
@@ -70,12 +70,12 @@ Windows 上把 `/tmp/...` 换成一个临时目录路径即可。不要在仓库
 
 ## 修改核心规则
 
-`SKILL.md` 中的显式调用、先澄清、标准仓库默认、验证、诚实反馈、隐私和停止规则是核心约束。修改这些规则时，PR 必须说明理由、风险和对既有技能的影响，并在 CHANGELOG 记录用户可见变化。
+`SKILL.md` 中的触发策略（本技能自动触发但仅限 skill 制作/维护任务，新建 skill 默认显式调用）、先澄清、标准仓库默认、验证、诚实反馈、隐私和停止规则是核心约束。修改这些规则时，PR 必须说明理由、风险和对既有技能的影响，并在 CHANGELOG 记录用户可见变化。
 
 ## 检查清单
 
 - [ ] 只改了与目标相关的文件
-- [ ] `python scripts/validate_skill.py --root . --standard-repo --portable --explicit-only` 通过
+- [ ] `python scripts/validate_skill.py --root . --standard-repo --portable` 通过
 - [ ] `python -m unittest discover -s tests -v` 通过
 - [ ] 若修改模板：生成的新仓库也通过 portable 校验与生成后测试
 - [ ] 安装/重装/备份与个人数据隔离测试通过

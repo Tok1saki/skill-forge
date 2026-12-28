@@ -17,7 +17,7 @@
 Linux（`python3`）或 Windows（`python`）通用，在仓库根目录执行：
 
 ```bash
-python scripts/validate_skill.py --root . --standard-repo --portable --explicit-only
+python scripts/validate_skill.py --root . --standard-repo --portable
 python -m unittest discover -s tests -v
 ```
 
@@ -33,7 +33,7 @@ Windows 上把临时根目录换成 `%TEMP%\skills-test`。安装器只校验和
 
 - `.github/workflows/validate.yml` 在 `ubuntu-latest` 与 `windows-latest`、Python 3.10 与 3.12 上运行校验和测试。
 - 本地 Linux 验证：2026-12-28 由本轮开发执行（结果见本轮交付说明与运行记录）。
-- Windows 与 GitHub Actions：已完成配置，但首次远端 CI 尚未运行；推送并触发 CI 前，Windows 原生运行应标为“未验证/待确认”。
+- Windows 与 GitHub Actions：2026-12-28 的 `validate` 远端 CI（run 52215825777，commit `f954506`）在 `ubuntu-latest` / `windows-latest` × Python 3.10 / 3.12 的 4 个矩阵任务全部通过；Windows 原生执行范围是 GitHub Actions 中的 Python 校验与测试，macOS 和其他平台仍未声明支持。
 
 ## 已知限制
 

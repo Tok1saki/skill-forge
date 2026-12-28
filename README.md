@@ -2,11 +2,11 @@
 
 面向 DeepSeek Harness（DSH）与通用 `SKILL.md` 生态的**技能制作技能**（meta-skill）。它把“我想做一个能处理某类问题的 skill”推进成一份边界清晰、可安装、可校验、可维护、可协作、可跨平台开发的技能仓库。
 
-它只在用户明确调用 `/skill-forge` 时启动；不会在普通任务中自动开始造 skill，也不会替目标 skill 执行领域任务。
+当用户的任务目标明确是创建、审查、改进、打包或发布一个 Agent Skill 时，它会自动启动；普通问答、写代码、排查问题或普通项目交付不会触发，也不会替目标 skill 执行领域任务。仍可用 `/skill-forge` 显式调用。
 
 ## 设计目标
 
-- **显式调用**：`disable-model-invocation: true` 阻止模型自动加载；`/skill-forge` 是唯一正常入口。
+- **触发边界清晰**：当前任务目标就是制作/审查/改进/打包/发布 skill 时自动启用；普通任务不因“以后可能有用”而触发；仍支持 `/skill-forge` 显式调用。新建 skill 默认仍是显式调用型。
 - **先澄清再动手**：先确认目的、触发与非触发、输入输出、约束和验收场景，再决定结构。
 - **标准仓库默认交付**：新 skill 默认带 `README`、`LICENSE`、`CHANGELOG`、贡献指南、平台说明、PR 模板、requirements、安装器、校验器、测试与 CI；原型可以轻量，但必须明确标注，不冒充可发布版本。
 - **跨平台基线**：面向 Linux 与 Windows，核心脚本使用 Python 3.10+ 标准库；Bash 只是可选兼容包装，不作为必需依赖。
@@ -43,6 +43,8 @@ python scripts/install.py --target-root /path/to/skills
 安装完成后，如果 DSH 斜杠菜单没有出现 `/skill-forge`，重新加载或重启 DSH。
 
 ## 使用
+
+以下请求不需要写 `/skill-forge`，任务目标明确时就会自动进入；需要强制入口或退出时，也可以显式调用。
 
 ```text
 /skill-forge 帮我做一个 skill：把任意 Markdown 文档整理成适合公开分享的中文说明
@@ -127,8 +129,10 @@ python scripts/validate_skill.py --root . --standard-repo
 Linux/Windows 可移植性校验（隐含 `--standard-repo`）：
 
 ```bash
-python scripts/validate_skill.py --root . --standard-repo --portable --explicit-only
+python scripts/validate_skill.py --root . --standard-repo --portable
 ```
+
+若被校验的是显式调用型 skill，再追加 `--explicit-only`；`skill-forge` 自身是自动触发型，所以本仓库命令不带该参数。
 
 `--portable` 额外检查：`docs/PLATFORMS.md`、安装器、测试、需求文件与版本固定、CI 的 ubuntu-latest + windows-latest 矩阵、Python 校验与测试命令、个人绝对路径和平台不可用路径；环境没有 Bash 时跳过 shell 语法检查并标注。该层保证仓库满足跨平台开发与验证契约，不代表已在每个平台实际运行。
 
@@ -144,7 +148,7 @@ python -m unittest discover -s tests -v
 
 ### 静态仓库与 CI
 
-`validate.yml` 在 Ubuntu 与 Windows、Python 3.10 与 3.12 上执行校验和测试。CI 首次运行前，Windows 原生执行属于“未验证”；推送或 PR 后应查看真实结果。平台现状见 [`docs/PLATFORMS.md`](docs/PLATFORMS.md)。
+`validate.yml` 在 Ubuntu 与 Windows、Python 3.10 与 3.12 上执行校验和测试。2026-12-28 已在 GitHub Actions 实跑，4 个矩阵任务全部通过（run 52215825777）；之后改动以最新 Actions 结果为准。平台现状见 [`docs/PLATFORMS.md`](docs/PLATFORMS.md)。
 
 ## 个人数据与隐私
 

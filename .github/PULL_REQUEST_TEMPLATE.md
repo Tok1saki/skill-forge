@@ -8,7 +8,7 @@
 
 ## 验证
 
-- [ ] `python scripts/validate_skill.py --root . --standard-repo --portable --explicit-only` 通过
+- [ ] `python scripts/validate_skill.py --root . --standard-repo --portable` 通过
 - [ ] `python -m unittest discover -s tests -v` 通过
 - [ ] Linux 与 Windows 的 CI 均通过（或已在 PR 中说明尚未运行的项）
 - [ ] 文档命令与脚本参数一致

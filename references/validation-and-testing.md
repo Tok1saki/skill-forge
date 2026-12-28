@@ -94,7 +94,7 @@ python scripts/validate_skill.py --root "$tmp/<skill-name>" --standard-repo --po
 
 ```text
 已验证：
-- python scripts/validate_skill.py --root . --standard-repo --portable --explicit-only → 通过
+- python scripts/validate_skill.py --root . --standard-repo --portable → 通过
 - python -m unittest discover -s tests -v → 14 tests OK
 - 临时技能根目录安装、重复安装、备份与个人数据隔离 → 通过
 - 脚手架生成临时仓库并填完 TODO → 生成物 portable 校验与自身测试通过

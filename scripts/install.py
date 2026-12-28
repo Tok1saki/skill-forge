@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -38,7 +39,11 @@ def run_validator(repo_root: Path, target: Path, full: bool) -> None:
         fail(f"缺少校验脚本: {validator}")
     args = [sys.executable, str(validator), "--root", str(target)]
     if full:
-        args.extend(["--standard-repo", "--portable", "--explicit-only"])
+        args.extend(["--standard-repo", "--portable"])
+        text = (target / "SKILL.md").read_text(encoding="utf-8")
+        frontmatter = text.split("---", 2)[1] if text.startswith("---") else ""
+        if re.search(r"(?m)^disable-model-invocation:\s*true\s*$", frontmatter):
+            args.append("--explicit-only")
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip()

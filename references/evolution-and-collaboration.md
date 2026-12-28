@@ -27,7 +27,7 @@
 
 1. 先在 CHANGELOG 中记录改动理由与影响；
 2. 补充或更新测试（尤其是失败用例）；
-3. 运行 `python scripts/validate_skill.py --root . --standard-repo --portable --explicit-only` 与 `python -m unittest discover -s tests -v`；
+3. 运行 `python scripts/validate_skill.py --root . --standard-repo --portable` 与 `python -m unittest discover -s tests -v`；
 4. 在临时目录测试安装、重复安装、备份与个人数据隔离；修改模板时还要实际生成并验证一个包含 TODO 填写的临时仓库；
 5. 规则或模板发生变化后，用真实已有 skill 做 dogfood：确认新校验能拦住代表性缺口、生成物能通过，并记录仍无法验证的项；
 6. 不因为想“显得更聪明”而把所有教训都写进核心规则；核心规则保持简洁、可执行。

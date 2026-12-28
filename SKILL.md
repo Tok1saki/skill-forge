@@ -1,7 +1,7 @@
 ---
 name: skill-forge
-description: "仅在用户明确调用 /skill-forge 时启用的技能制作技能（meta-skill）。用于把模糊想法澄清、设计、生成、审查、测试和打包成可安装的 DSH/通用 Agent Skill：先澄清需求与边界，再生成标准仓库骨架，编写 SKILL.md 与必要资源，执行结构与安装校验，最后交付并维护。不自动在普通任务中触发，也不代替目标 skill 执行其领域任务。"
-disable-model-invocation: true
+description: "当用户的明确任务是创建、审查、改进、打包或发布 Agent Skill（DSH/通用 skill）时自动启用的技能制作技能（meta-skill）：澄清需求与边界、生成标准仓库骨架、编写 SKILL.md 与资源、执行校验与安装、交付并维护。普通问答、写代码、排查问题、普通项目交付或仅提到技能/仓库时不应触发；也不代替目标 skill 执行其领域任务。"
+disable-model-invocation: false
 license: MIT
 metadata:
   tags: "skill-authoring, meta-skill, DSH, validation, packaging, 技能制作"
@@ -14,8 +14,8 @@ metadata:
 
 ## 激活与退出（硬规则）
 
-- 只有用户明确调用 `/skill-forge`（或明确说“用 skill-forge 做/审查/打包 skill”）时，才进入技能制作模式。
-- 普通问答、写代码、排查问题、聊到技能或仓库，即使很适合做成 skill，也不得自动切换为制作模式；不得因为历史记录或其他会话自动恢复。
+- 当用户的任务目标明确是制作、审查、改进、打包或发布一个 skill（例如“把这个流程做成 skill”“审查这个 skill 的触发边界”“把某 skill 打包发布”），或用户明确调用 `/skill-forge` 时，进入技能制作模式。
+- 普通问答、写代码、排查问题、普通项目交付，或只是聊到技能/仓库，以及“这个任务以后也许值得做成 skill”但不是当前目标时，不触发制作模式；先直接完成当前任务，最多在结尾建议一句，不擅自开始。不得因为历史记录或其他会话自动恢复。
 - 本技能只在当前会话内保持，直到用户说“结束 skill-forge”“停止 skill-forge”“退出 skill-forge”。收到后立即退出，不再追加生成、审查或打包动作。
 - 不确定用户是否要进入时，先问一句：“要直接处理，还是用 skill-forge 帮你做成/审查 skill？”不要擅自开始。
 - 默认使用中文；用户指定其他语言时遵从。

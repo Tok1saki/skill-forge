@@ -63,9 +63,15 @@ def fill_skill_todos(target: Path) -> None:
 
 class ValidatorTests(unittest.TestCase):
     def test_repository_validates_as_portable_standard_repo(self) -> None:
-        result = validate(REPO_ROOT, "--standard-repo", "--portable", "--explicit-only")
+        result = validate(REPO_ROOT, "--standard-repo", "--portable")
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertIn("跨平台基线: 是", result.stdout)
+
+    def test_skill_forge_self_is_auto_with_bounded_trigger(self) -> None:
+        text = (REPO_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("disable-model-invocation: false", text)
+        self.assertIn("自动启用", text)
+        self.assertIn("普通问答", text)
 
     def test_validator_rejects_missing_skill_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -145,7 +151,6 @@ class ValidatorTests(unittest.TestCase):
                     str(REPO_ROOT),
                     "--standard-repo",
                     "--portable",
-                    "--explicit-only",
                 ],
                 env=env,
             )
@@ -296,7 +301,7 @@ class InstallerTests(unittest.TestCase):
             self.assertTrue((backups[0] / "SKILL.md").is_file())
 
             # Installed copies contain runtime files, not the repository's tests/CI.
-            result = validate(installed, "--explicit-only")
+            result = validate(installed)
             self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
     def test_installer_does_not_touch_personal_data_dir(self) -> None:
