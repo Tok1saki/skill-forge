@@ -1,0 +1,74 @@
+# {{NAME}}
+
+{{DESCRIPTION}}
+
+- 触发策略：{{TRIGGER_POLICY_ZH}}
+- 调用入口：`{{INVOCATION}}`（在支持的用户入口中；自动触发型 skill 也可由模型按描述调用）
+
+## 安装
+
+要求：Bash 与 Python 3（校验脚本只依赖标准库）。默认安装到 DSH 用户技能目录 `~/.dsh/skills/{{NAME}}/`。
+
+```bash
+git clone <你的仓库地址>
+cd {{NAME}}
+bash scripts/install.sh
+```
+
+安装脚本可重复执行：已有目录会先移动到技能根目录同级的 `.skill-backups/`（可用 `DSH_SKILL_BACKUPS_DIR` 覆盖）中带时间戳的备份目录，再写入新版本；备份不会放在技能根目录内，避免被 DSH 当作可用 skill 扫描。个人数据目录 `~/.dsh/{{NAME}}/` 不会被修改。
+
+自定义技能根目录：
+
+```bash
+bash scripts/install.sh --target-root /path/to/skills
+```
+
+## 使用
+
+```text
+{{INVOCATION}} <你的任务>
+```
+
+{{USAGE_NOTE_ZH}}
+
+## 仓库结构
+
+```text
+{{NAME}}/
+├── SKILL.md
+├── README.md
+├── LICENSE
+├── CHANGELOG.md
+├── .gitignore
+├── .github/workflows/validate.yml
+├── docs/CONTRIBUTING.md
+├── scripts/
+│   ├── install.sh
+│   ├── validate.sh
+│   └── validate_skill.py
+├── references/          # 可选：按需读取的长文
+├── templates/           # 可选：模板或资产
+├── cases/               # 可选：可替换案例
+└── assets/              # 可选：其他静态资源
+```
+
+## 验证
+
+```bash
+bash scripts/validate.sh --standard-repo
+```
+
+在临时技能根目录测试安装：
+
+```bash
+tmp="$(mktemp -d)"
+bash scripts/install.sh --target-root "$tmp"
+bash scripts/validate.sh --root "$tmp/{{NAME}}"
+rm -rf "$tmp"
+```
+
+## 贡献与许可
+
+协作流程见 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)。请勿提交个人数据、密钥、cookies 或内部日志。
+
+MIT License，见 [`LICENSE`](LICENSE)。
