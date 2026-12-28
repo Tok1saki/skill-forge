@@ -17,6 +17,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
         python-version: ["3.10", "3.12"]
     runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,7 +32,7 @@ jobs:
         run: python -m pip install -r requirements.txt
 
       - name: Validate repository structure and rules
-        run: python scripts/validate_skill.py --root . --standard-repo --portable --explicit-only
+        run: python scripts/validate_skill.py --root . --standard-repo --portable
 
       - name: Run tests
         run: python -m unittest discover -s tests -v

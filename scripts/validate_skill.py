@@ -404,6 +404,13 @@ def validate(root: Path, explicit_only: bool, standard_repo: bool, portable: boo
 
 
 def main() -> int:
+    # Windows 控制台可能是 cp1252/cp936；中文诊断不能因编码不同让校验器本身崩溃。
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
     parser = argparse.ArgumentParser(description="校验 skill 包或 GitHub-ready skill 仓库。")
     parser.add_argument("--root", default=".", help="要校验的 skill 目录（默认: 当前目录）")
     parser.add_argument("--explicit-only", action="store_true", help="强制要求 disable-model-invocation: true")
