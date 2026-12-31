@@ -32,8 +32,8 @@ Windows 上把临时根目录换成 `%TEMP%\skills-test`。安装器只校验和
 ## CI 与验证状态
 
 - `.github/workflows/validate.yml` 在 `ubuntu-latest` 与 `windows-latest`、Python 3.10 与 3.12 上运行校验和测试。
-- 本地 Linux 验证：2026-12-28 由本轮开发执行（结果见本轮交付说明与运行记录）。
-- Windows 与 GitHub Actions：2026-12-28 的 `validate` 远端 CI（run 52215825777，commit `f954506`）在 `ubuntu-latest` / `windows-latest` × Python 3.10 / 3.12 的 4 个矩阵任务全部通过；Windows 原生执行范围是 GitHub Actions 中的 Python 校验与测试，macOS 和其他平台仍未声明支持。
+- 本地 Linux 验证：2026-12-31 由本轮 2.2.0 开发执行；结构校验与 19 项单元测试通过。
+- Windows 与 GitHub Actions：2026-12-28 的 `validate` 远端 CI（run 52215825777，commit `f954506`）在 `ubuntu-latest` / `windows-latest` × Python 3.10 / 3.12 的 4 个矩阵任务全部通过；2026-12-31 的 2.2.0 改动通过单人轨推送 `main`，推送后的 CI 状态以 GitHub Actions 最新 run 为准。Windows 原生执行范围是 GitHub Actions 中的 Python 校验与测试，macOS 和其他平台仍未声明支持。
 
 ## 已知限制
 

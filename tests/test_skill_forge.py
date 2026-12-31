@@ -73,6 +73,18 @@ class ValidatorTests(unittest.TestCase):
         self.assertIn("自动启用", text)
         self.assertIn("普通问答", text)
 
+    def test_release_policy_documents_solo_default_and_complex_track(self) -> None:
+        for name in (
+            "SKILL.md",
+            "README.md",
+            "docs/CONTRIBUTING.md",
+            "references/evolution-and-collaboration.md",
+        ):
+            text = (REPO_ROOT / name).read_text(encoding="utf-8")
+            self.assertIn("单人轨", text, name)
+            self.assertIn("复杂发布轨", text, name)
+            self.assertIn("main", text, name)
+
     def test_validator_rejects_missing_skill_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = copy_repo(Path(tmp))
@@ -264,6 +276,18 @@ class ScaffoldTests(unittest.TestCase):
             fill_skill_todos(target)
             result = validate(target, "--portable")
             self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
+    def test_scaffold_documents_default_solo_and_complex_tracks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "sample-skill"
+            result = scaffold(target, "sample-skill")
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            readme = (target / "README.md").read_text(encoding="utf-8")
+            contributing = (target / "docs/CONTRIBUTING.md").read_text(encoding="utf-8")
+            for label, text in (("README", readme), ("CONTRIBUTING", contributing)):
+                self.assertIn("单人轨", text, label)
+                self.assertIn("复杂发布轨", text, label)
+                self.assertIn("main", text, label)
 
     def test_scaffold_rejects_non_empty_and_mismatched_targets(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

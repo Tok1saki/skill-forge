@@ -88,10 +88,16 @@ python scripts/validate_skill.py --root . --standard-repo --portable{{EXPLICIT_O
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions 会在 Linux 与 Windows 上运行同一组命令。推送并打开 Pull Request 后，在 CI 页面确认两个平台均通过；未运行前不要把平台兼容标记为已验证。
+GitHub Actions 会在 Linux 与 Windows 上运行同一组命令。默认单人轨可在本地验证通过后直接推送 `main`，CI 作为推送后信号；公开发布、多人协作或高风险改动走分支 + PR + 评审，并在 PR 中等待两个平台的 CI 通过。未运行前不要把平台兼容标记为已验证。
+
+## 发布与协作
+
+- **单人轨（默认）**：个人或单维护者、低风险、无外部评审要求的改动，在本地校验与测试通过并取得授权后，直接提交并推送 `main`；CI 失败时修复或回退并报告。
+- **复杂发布轨（保留）**：公开首发、多人协作或外部贡献、破坏性/高风险改动走功能分支、Pull Request、CI 与评审后合并。`gh` 只是复杂轨的可选加速器，单人轨不依赖。
+- 详细规则与 `gh` / 认证失败处理见 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)。
 
 ## 贡献与许可
 
-协作流程见 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)。请勿提交个人数据、密钥、cookies 或内部日志。
+外部贡献与复杂发布请先读 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)；请勿提交个人数据、密钥、cookies 或内部日志。
 
 MIT License，见 [`LICENSE`](LICENSE)。

@@ -6,15 +6,32 @@
 
 本仓库声明支持 Linux 与 Windows 的开发、维护和使用，运行时依赖 Python 3.10+。新增依赖或平台能力前，先更新 [`docs/PLATFORMS.md`](PLATFORMS.md)，并说明验证状态。
 
-## 分支与 Pull Request
+## 发布轨：默认单人轨，保留复杂发布轨
 
-除初始发布和仓库维护者的紧急修复外，所有改动建议通过功能分支和 Pull Request 合并：
+先确认授权：只有维护者或用户明确要求提交、推送或发布时，才执行远程写入；未授权时只做本地改动与验证。
+
+### 单人轨（默认）
+
+适用：个人或单维护者、低风险、无外部评审要求的改动。
+
+1. 直接在 `main` 上修改，不新建分支。
+2. 完成本地验证（见下方“本地验证”）。
+3. 检查 `git diff` 与 `git status`，按 Conventional Commits 提交。
+4. 推送 `main`；落后远端时先 `git pull --ff-only`，禁止 force push。
+5. CI 在推送后运行，是审计信号，不是推送前置门；失败时修复或回退并报告。
+
+单人轨不跳过本地校验、测试与改动涉及的安装/生成物检查。若 `main` 受保护或推送被拒，改用复杂发布轨或说明阻塞。
+
+### 复杂发布轨（保留）
+
+适用：公开首发、多人协作或外部贡献、破坏性/高风险改动、需要独立评审或用户要求 PR 的改动。外部贡献者请走此轨：
 
 1. 从 `main` 创建功能分支，例如 `feat/...`、`fix/...`、`docs/...`。
 2. 在分支上完成改动，并同时更新文档与测试。
 3. 推送分支后向 `main` 提交 Pull Request，按 `.github/PULL_REQUEST_TEMPLATE.md` 说明动机、改动内容和验证方式。
-4. 等待 Linux 与 Windows 的 `validate` CI 均通过并完成评审后，使用 squash merge。
-5. 合并后删除功能分支。
+4. 等待 Linux 与 Windows 的 `validate` CI 均通过并完成评审后，按仓库约定合并（squash merge、merge commit 或 rebase），再删除功能分支。
+
+`gh` 是复杂轨的可选加速器，单人轨不依赖。复杂轨缺少 `gh` 或未登录时，先做短时间盒配置尝试；仍不可用时提交已推送分支、compare 链接和“未创建 PR”的说明，不把浏览器自动化当首选。HTTP 408 可用 `git -c http.version=HTTP/1.1 push` 重试一次，仍失败则报告。
 
 ## 本地验证
 
@@ -51,9 +68,11 @@ Windows 上可把 `/tmp/skills-test` 换成 `%TEMP%\skills-test`。测试结束�
 ## 检查清单
 
 - [ ] 只改了与目标相关的文件
+- [ ] 已确认发布授权与轨道（单人轨或复杂发布轨）
 - [ ] `python scripts/validate_skill.py --root . --standard-repo --portable{{EXPLICIT_ONLY_FLAG_SUFFIX}}` 通过
 - [ ] `python -m unittest discover -s tests -v` 通过
 - [ ] 安装脚本在临时目录中安装与重装成功
+- [ ] 单人轨的 CI 失败已处理，或复杂轨的 PR CI 与评审已通过
 - [ ] 文档中的命令和参数与实际实现一致
 - [ ] 未验证的内容已明确标注
 - [ ] 未包含个人数据、密钥或内部日志
